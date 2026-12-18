@@ -9,9 +9,11 @@ st.set_page_config(page_title="MarketPulse - Perpetuals", layout="wide")
 st.caption("DERIVATIVES / HOURLY")
 left, right = st.columns([3, 2])
 left.title("MarketPulse")
-mode = right.radio("Source", ["Scenario", "Bybit public API"], horizontal=True)
+mode = right.radio("Source", ["Scenario", "Kraken public API", "Bybit public API"], horizontal=True)
 a, b, c = st.columns([2, 2, 1])
-asset = a.selectbox("USDT perpetual", ASSETS)
+provider = "kraken" if mode.startswith("Kraken") else "bybit"
+quote = "USD" if provider=="kraken" else "USDT"
+asset = a.selectbox(f"{quote} perpetual", ASSETS)
 days = b.radio("Chart window", [1, 3, 7], index=1, horizontal=True, format_func=lambda d:f"{d}D")
 c.button("Refresh", help="Recheck feeds. Five-minute cache applies.")
 demo = mode == "Scenario"
@@ -22,15 +24,15 @@ if demo:
 else:
     now = pd.Timestamp.now(tz="UTC")
     data, status = {}, {}
-    with st.spinner("Checking Bybit feeds..."):
+    with st.spinner("Checking public feeds..."):
         for key in FEEDS:
             try:
-                frame, status[key] = load(asset, key, now)
+                frame, status[key] = load(asset, key, now, provider=provider)
                 if frame is not None:
                     data[key] = frame
             except sqlite3.Error:
                 status[key] = "Cache unavailable"
-    st.caption(f"BYBIT   /   Requested {now:%Y-%m-%d %H:%M} UTC | Updates on interaction | 5 min cache")
+    st.caption(f"{provider.upper()}   /   Requested {now:%Y-%m-%d %H:%M} UTC | Updates on interaction | 5 min cache")
     for key, state in status.items():
         if key not in data or state.startswith("Fallback"):
             st.warning(f"{key} | {state}")
@@ -40,7 +42,7 @@ else:
         st.info("No exchange observations. HTTP 403 may indicate a provider IP restriction. Source requests originate on the hosting server. Scenario mode offers a separate offline walkthrough.")
         st.stop()
 
-labels = [f"{asset} close | USDT", f"Open interest | {asset}", "Settled funding", "Long / short | accounts"]
+labels = [f"{asset} close | {quote}", f"Open interest | {asset}", "Settled funding", "Long / short | accounts"]
 for col, key, label, fmt in zip(st.columns(4), FEEDS, labels, [",.2f", ",.1f", "+.4f", ".3f"]):
     with col.container(border=True):
         if key in data:
@@ -63,16 +65,16 @@ with st.container(border=True):
     st.caption("Rising OI means more contracts remain open. It does not identify which side initiated the move.")
 
 window = {k:v.loc[v.index > now-days*24*H] for k,v in data.items()}
-st.subheader(f"{asset} / USDT   |   1H")
+st.subheader(f"{asset} / {quote}   |   1H")
 st.caption("Candle close times in UTC | Volume in coins | Zoom or drag to inspect")
-st.plotly_chart(chart(window, asset, now, days, demo), use_container_width=True, theme=None)
+st.plotly_chart(chart(window, asset, now, days, demo, quote), use_container_width=True, theme=None)
 with st.expander("Method & observations"):
     st.write("The 24h comparison uses exact matching hourly endpoints. Changes within +/-0.1% are flat. Positive funding means longs paid shorts. Rates are per settlement. A ratio above 1 indicates more net-long accounts than net-short accounts, regardless of position size. Descriptive only.")
     for key, frame in window.items():
         st.write(key)
         table = frame.sort_index(ascending=False)
         name = key.replace(" / ", "_").replace(" ", "_")
-        prefix = "synthetic" if demo else "bybit"
+        prefix = "synthetic" if demo else provider
         st.download_button("Download CSV", table.to_csv(), f"{prefix}_{asset}_{name}.csv", "text/csv", key=name)
         st.markdown(table.head(8).round(6).to_html(border=0, escape=True), unsafe_allow_html=True)
 

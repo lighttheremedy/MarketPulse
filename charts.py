@@ -5,8 +5,8 @@ from market import H
 UP, DOWN, BLUE, GOLD = "#47dfb0", "#ff7189", "#83aaff", "#efbd72"
 
 
-def chart(data, asset, now, days, demo):
-    titles = [f"Price | USDT", f"Volume | {asset}", f"Open interest | {asset}",
+def chart(data, asset, now, days, demo, quote="USDT"):
+    titles = [f"Price | {quote}", f"Volume | {asset}", f"Open interest | {asset}",
               "Funding | % per settlement", "Long / short | account ratio"]
     fig = make_subplots(rows=5, cols=1, shared_xaxes=True, vertical_spacing=.062,
                         row_heights=[.39,.11,.18,.15,.17], subplot_titles=titles)

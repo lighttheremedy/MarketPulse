@@ -7,6 +7,7 @@ from contextlib import closing
 
 import requests
 from market import ASSETS, FEEDS, normalize
+from kraken import fetch_kraken
 
 _lock = threading.Lock()
 _resume = 0
@@ -35,8 +36,10 @@ def fetch(asset, feed):
     return payload
 
 
-def load(asset, feed, now, path="pulse.sqlite"):
-    key = asset + ":" + feed
+def load(asset, feed, now, path="pulse.sqlite", provider="bybit"):
+    if provider not in ("bybit", "kraken"):
+        raise ValueError("Unknown provider")
+    key = provider + ":" + asset + ":" + feed
     with _lock, closing(sqlite3.connect(path)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS cache(k TEXT PRIMARY KEY, ts REAL, body TEXT)")
         old = db.execute("SELECT ts,body FROM cache WHERE k=?", (key,)).fetchone()
@@ -50,7 +53,7 @@ def load(asset, feed, now, path="pulse.sqlite"):
         if cached is not None and age < 300:
             return cached, f"Cached | {int(age)}s"
         try:
-            payload = fetch(asset, feed)
+            payload = fetch_kraken(asset, feed) if provider=="kraken" else fetch(asset, feed)
             frame = normalize(feed, payload, asset+"USDT", now)
         except ERRORS as exc:
             reason = str(exc) if type(exc) is ValueError and str(exc).startswith(
