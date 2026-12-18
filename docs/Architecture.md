@@ -1,6 +1,6 @@
 # Architecture and release gates
 
-Streamlit session �� market loader �� process lock �� SQLite TTL cache �� HTTPS GET �� schema validation �� UTC pandas frames �� pure assessment �� Plotly and tables.
+Streamlit session -> market loader -> process lock -> SQLite TTL cache -> HTTPS GET -> schema validation -> UTC pandas frames -> pure assessment -> Plotly and tables.
 
 One Python process per instance. All sessions share a fixed set of 12 cache keys. Persist validated JSON only. Cache for five minutes, allow marked fallback up to one hour after retrieval. On quota errors pause calls globally. Disable redirects and keep request parameters on a fixed allowlist. No user secrets. Local cache is disposable, multi-replica deployments require shared throttling.
 

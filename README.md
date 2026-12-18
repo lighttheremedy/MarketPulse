@@ -34,4 +34,4 @@ Check provider terms and host eligibility before enabling exchange access. Test 
 - [Architecture and release gates](docs/Architecture.md)
 - [API contracts and regional restrictions](docs/API.md)
 
-Status: deployed to Streamlit Community Cloud. Offline tests passed; independent hosted smoke test and exchange connectivity verification are pending.
+Status: deployed to Streamlit Community Cloud. Offline tests passed; the hosted page renders, but the Bybit request returned HTTP 403. Alternative public data sources are under evaluation.

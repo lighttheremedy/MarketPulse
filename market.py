@@ -74,9 +74,9 @@ def assess(data, now):
     def direction(x):
         return "up" if x > .1 else "down" if x < -.1 else "flat"
     payer = "Longs paid" if rate > 0 else "Shorts paid" if rate < 0 else "Zero funding"
-    return (f"Price {direction(price)} ({price:+.2f}%) �� OI {direction(oi)} ({oi:+.2f}%)"
-            f" �� {payer} ({rate:+.4f}%)",
-            f"24h ending {end:%d %b %Y %H:%M} UTC �� Settlement {funding.index[-1]:%d %b %H:%M} UTC")
+    return (f"Price {direction(price)} ({price:+.2f}%) | OI {direction(oi)} ({oi:+.2f}%)"
+            f" | {payer} ({rate:+.4f}%)",
+            f"24h ending {end:%d %b %Y %H:%M} UTC | Settlement {funding.index[-1]:%d %b %H:%M} UTC")
 
 
 def scenario(asset):

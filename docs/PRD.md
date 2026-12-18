@@ -1,4 +1,4 @@
-# MarketPulse ? Product brief 0.1
+# MarketPulse - Product brief 0.1
 
 ## Decision to support
 A casual perpetuals trader sees a price move and wants to know whether outstanding exposure expanded and which side last paid funding. Today this comparison requires reconciling different clocks and units across charts. Success means explaining the observation in under a minute without mistaking it for a prediction.

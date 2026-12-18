@@ -48,7 +48,7 @@ def load(asset, feed, now, path="pulse.sqlite"):
             except ERRORS:
                 pass
         if cached is not None and age < 300:
-            return cached, f"Cached �� {int(age)}s"
+            return cached, f"Cached | {int(age)}s"
         try:
             payload = fetch(asset, feed)
             frame = normalize(feed, payload, asset+"USDT", now)
@@ -56,7 +56,7 @@ def load(asset, feed, now, path="pulse.sqlite"):
             reason = str(exc) if type(exc) is ValueError and str(exc).startswith(
                 ("HTTP ", "Provider ")) else "Network or data error"
             if cached is not None:
-                return cached, f"Fallback �� {int(age//60)} min old �� {reason}"
+                return cached, f"Fallback | {int(age//60)} min old | {reason}"
             return None, reason
         db.execute("REPLACE INTO cache VALUES (?,?,?)", (key,time.time(),json.dumps(payload)))
         return frame, "Fetched"

@@ -1,0 +1,15 @@
+name: Kraken public data feasibility
+on:
+  push:
+    paths:
+      - probe_kraken.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 probe_kraken.py
