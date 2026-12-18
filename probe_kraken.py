@@ -16,7 +16,7 @@ def probe():
             "price": (f"/api/charts/v1/trade/{symbol}/1h", {"from":since,"to":now}),
             "oi": (f"/api/charts/v1/analytics/{symbol}/open-interest", {"since":since,"interval":3600}),
             "ratio": (f"/api/charts/v1/analytics/{symbol}/long-short-info", {"since":since,"interval":3600}),
-            "funding": ("/derivatives/api/v3/historicalfundingrates", {"symbol":symbol}),
+            "funding": ("/derivatives/api/v3/historical-funding-rates", {"symbol":symbol}),
         }
         for name,(path,params) in routes.items():
             try:
@@ -28,15 +28,15 @@ def probe():
                 # Output schema and one public sample only. No private data or secrets.
                 for key,val in payload.items():
                     if isinstance(val,list):
-                        print(key, "count", len(val), "sample", str(val[:1])[:600])
+                        print(key, "count", len(val), "sample", str(val[-1:])[:600])
                     elif isinstance(val,dict):
                         print(key,"nested keys",list(val))
                         for sub,series in val.items():
                             if isinstance(series,list):
-                                print(sub, "count",len(series),"sample",str(series[:1])[:600])
+                                print(sub, "count",len(series),"sample",str(series[-1:])[:600])
                             elif isinstance(series,dict):
                                 for field,samples in series.items():
-                                    print(field, "count",len(samples) if isinstance(samples,list) else "", "sample",str(samples[:1] if isinstance(samples,list) else samples)[:600])
+                                    print(field, "count",len(samples) if isinstance(samples,list) else "", "sample",str(samples[-1:] if isinstance(samples,list) else samples)[:600])
                     else:
                         print(key, str(val)[:120])
                 results.append(1)
