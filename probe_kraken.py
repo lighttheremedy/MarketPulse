@@ -51,3 +51,27 @@ def probe():
 
 if __name__ == "__main__":
     probe()
+
+# Run the actual dashboard adapter after the raw contract check when dependencies exist.
+if __name__ == "__main__":
+    import pandas as pd
+    from market import FEEDS, ASSETS, normalize, assess
+    from kraken import fetch_kraken
+    valid = 0
+    for asset in ASSETS:
+        data = {}
+        for feed in FEEDS:
+            try:
+                payload = fetch_kraken(asset,feed)
+                now = pd.Timestamp.now(tz="UTC")
+                frame = normalize(feed,payload,asset+"USDT",now)
+                data[feed] = frame
+                print("ADAPTER",asset,feed,len(frame),str(frame.index[-1]),"last",frame.iloc[-1].to_dict())
+                time.sleep(.5)
+            except Exception as e:
+                print("ADAPTER",asset,feed,type(e).__name__,str(e)[:200])
+        if len(data)==4 and assess(data,pd.Timestamp.now(tz="UTC")):
+            valid += 1
+            print("ALIGNED",asset,assess(data,pd.Timestamp.now(tz="UTC"))[0])
+    print("ASSESSMENTS",valid,"/ 3")
+    raise SystemExit(int(valid!=3))
