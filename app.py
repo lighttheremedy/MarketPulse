@@ -9,7 +9,7 @@ st.set_page_config(page_title="MarketPulse - Perpetuals", layout="wide")
 st.caption("DERIVATIVES / HOURLY")
 left, right = st.columns([3, 2])
 left.title("MarketPulse")
-mode = right.radio("Source", ["Scenario", "Kraken public API", "Bybit public API"], horizontal=True)
+mode = right.radio("Source", ["Kraken public API", "Scenario", "Bybit public API (restricted)"], horizontal=True, key="market_source_v2")
 a, b, c = st.columns([2, 2, 1])
 provider = "kraken" if mode.startswith("Kraken") else "bybit"
 quote = "USD" if provider=="kraken" else "USDT"
@@ -33,13 +33,25 @@ else:
             except sqlite3.Error:
                 status[key] = "Cache unavailable"
     st.caption(f"{provider.upper()}   /   Requested {now:%Y-%m-%d %H:%M} UTC | Updates on interaction | 5 min cache")
+    issues = {}
     for key, state in status.items():
         if key not in data or state.startswith("Fallback"):
-            st.warning(f"{key} | {state}")
+            issues[key] = state
         elif now-data[key].index[-1] > (9 if key=="Funding" else 2)*H:
-            st.warning(f"{key} | Delayed observations")
+            issues[key] = "Delayed observations"
     if not data:
-        st.info("No exchange observations. HTTP 403 may indicate a provider IP restriction. Source requests originate on the hosting server. Scenario mode offers a separate offline walkthrough.")
+        if provider == "bybit":
+            st.warning("Bybit is unavailable from this server. Select Kraken public API for market data.")
+        else:
+            st.warning("Kraken market data is currently unavailable. Try Refresh later or select Scenario for an offline walkthrough.")
+    elif issues:
+        st.warning(f"{len(issues)} of {len(FEEDS)} feeds are unavailable or delayed. Available observations are shown below.")
+    if issues:
+        with st.expander("Data connection details"):
+            for feed, reason in issues.items():
+                st.write(f"{feed}: {reason}")
+            st.caption("HTTP 403 may indicate a provider IP restriction. Requests originate on the hosting server.")
+    if not data:
         st.stop()
 
 labels = [f"{asset} close | {quote}", f"Open interest | {asset}", "Settled funding", "Long / short | accounts"]
