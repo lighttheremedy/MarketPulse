@@ -1,6 +1,8 @@
 # MarketPulse
 **Do rising prices coincide with more open contracts?** Inspect hourly perpetual futures data for BTC, ETH and SOL in one view. Compare completed candles with outstanding exposure, funding payments and the balance of long and short accounts.
 
+[**Open the hosted dashboard**](https://marketpulse-hsxhxc7zkyw8xbsxr6lh66.streamlit.app/) · Scenario walkthrough available; live exchange access pending validation.
+
 ## Walkthrough
 Choose Scenario to explore deterministic fictional examples. Switch from BTC to SOL and compare the change in open interest while prices decline. Change the chart window and verify that the 24-hour assessment remains fixed. Download a CSV to inspect the inputs. Scenario data stays separate from exchange responses.
 
@@ -32,4 +34,4 @@ Check provider terms and host eligibility before enabling exchange access. Test 
 - [Architecture and release gates](docs/Architecture.md)
 - [API contracts and regional restrictions](docs/API.md)
 
-Status: offline prototype. Exchange connectivity and public deployment pending verification.
+Status: deployed to Streamlit Community Cloud. Offline tests passed; independent hosted smoke test and exchange connectivity verification are pending.
