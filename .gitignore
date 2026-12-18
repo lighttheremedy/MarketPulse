@@ -1,0 +1,7 @@
+*.sqlite*
+*.pyc
+__pycache__/
+.venv/
+.env*
+.streamlit/secrets.toml
+MarketPulse.html

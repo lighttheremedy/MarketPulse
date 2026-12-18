@@ -1,0 +1,78 @@
+import sqlite3
+import pandas as pd
+import streamlit as st
+from market import ASSETS, FEEDS, H, assess, scenario
+from source import load
+from charts import chart
+
+st.set_page_config(page_title="MarketPulse ? Perpetuals", layout="wide")
+st.caption("MARKETPULSE    /    DERIVATIVES                                  01    ?    HOURLY")
+left, right = st.columns([3, 2])
+left.title("MarketPulse")
+mode = right.radio("Source", ["Scenario", "Bybit public API"], horizontal=True)
+a, b, c = st.columns([2, 2, 1])
+asset = a.selectbox("USDT perpetual", ASSETS)
+days = b.radio("Chart window", [1, 3, 7], index=1, horizontal=True, format_func=lambda d:f"{d}D")
+c.button("Refresh", help="Recheck feeds. Five-minute cache applies.")
+demo = mode == "Scenario"
+if demo:
+    st.warning("SCENARIO   /   Synthetic walkthrough �� No actual market prices")
+    data, now = scenario(asset)
+    status = dict.fromkeys(FEEDS, "Synthetic")
+else:
+    now = pd.Timestamp.now(tz="UTC")
+    data, status = {}, {}
+    with st.spinner("Checking Bybit feeds��"):
+        for key in FEEDS:
+            try:
+                frame, status[key] = load(asset, key, now)
+                if frame is not None:
+                    data[key] = frame
+            except sqlite3.Error:
+                status[key] = "Cache unavailable"
+    st.caption(f"BYBIT   /   Requested {now:%Y-%m-%d %H:%M} UTC �� Updates on interaction �� 5 min cache")
+    for key, state in status.items():
+        if key not in data or state.startswith("Fallback"):
+            st.warning(f"{key} �� {state}")
+        elif now-data[key].index[-1] > (9 if key=="Funding" else 2)*H:
+            st.warning(f"{key} �� Delayed observations")
+    if not data:
+        st.info("No exchange observations. Scenario mode offers a separate offline walkthrough.")
+        st.stop()
+
+labels = [f"{asset} close �� USDT", f"Open interest �� {asset}", "Settled funding", "Long / short �� accounts"]
+for col, key, label, fmt in zip(st.columns(4), FEEDS, labels, [",.2f", ",.1f", "+.4f", ".3f"]):
+    with col.container(border=True):
+        if key in data:
+            series = data[key]["Close" if key=="Price" else key]
+            stamp = series.index[-1]
+            value = format(series.iloc[-1], fmt) + {"Funding":"%", "Long / short":"��"}.get(key,"")
+            st.metric(label, value)
+            st.caption(f"{stamp:%d %b %Y %H:%M} UTC �� {status[key]}")
+        else:
+            st.metric(label, "��")
+
+summary = None if any(status[k].startswith("Fallback") for k in list(FEEDS)[:3]) else assess(data, now)
+with st.container(border=True):
+    st.caption("24H MARKET STATE   /   " + ("SIMULATION" if demo else "ALIGNED OBSERVATIONS"))
+    if summary:
+        st.subheader(summary[0])
+        st.caption(summary[1])
+    else:
+        st.write("Assessment paused �� Waiting for fresh, aligned price, OI and funding.")
+    st.caption("Rising OI means more contracts remain open. It does not identify which side initiated the move.")
+
+window = {k:v.loc[v.index > now-days*24*H] for k,v in data.items()}
+st.subheader(f"{asset} / USDT   ��   1H")
+st.caption("Candle close times in UTC �� Volume in coins �� Zoom or drag to inspect")
+st.plotly_chart(chart(window, asset, now, days, demo), use_container_width=True, theme=None)
+with st.expander("Method & observations"):
+    st.write("The 24h comparison uses exact matching hourly endpoints. Changes within ��0.1% are flat. Positive funding means longs paid shorts. Rates are per settlement. A ratio above 1 indicates more net-long accounts than net-short accounts, regardless of position size. Descriptive only.")
+    for key, frame in window.items():
+        st.write(key)
+        table = frame.sort_index(ascending=False)
+        name = key.replace(" / ", "_").replace(" ", "_")
+        prefix = "synthetic" if demo else "bybit"
+        st.download_button("Download CSV", table.to_csv(), f"{prefix}_{asset}_{name}.csv", "text/csv", key=name)
+        st.markdown(table.head(8).round(6).to_html(border=0, escape=True), unsafe_allow_html=True)
+
